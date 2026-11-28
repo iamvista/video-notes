@@ -32,7 +32,8 @@ def build_transcript(arg, lang, workdir):
 def main(argv=None):
     p = argparse.ArgumentParser(prog="video-notes")
     p.add_argument("source", help="YouTube URL or local video path")
-    p.add_argument("--lang", default="zh", help="transcription language hint")
+    p.add_argument("--lang", default=None,
+                   help="Whisper language hint, e.g. en or zh (default: auto-detect)")
     p.add_argument("--out", required=True, help="output dir for transcript.json")
     args = p.parse_args(argv)
 

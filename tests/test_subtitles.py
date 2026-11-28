@@ -84,7 +84,32 @@ def test_pick_lang_prefers_traditional_chinese():
     assert pick_lang(["fr", "de"]) is None
 
 def test_lang_priority_order():
-    assert LANG_PRIORITY[:4] == ["zh-Hant", "zh-Hans", "zh", "en"]
+    # Traditional before Simplified before bare zh, English last.
+    idx = LANG_PRIORITY.index
+    assert LANG_PRIORITY[0] == "zh-Hant"
+    assert idx("zh-TW") < idx("zh-Hans") < idx("zh-CN") < idx("zh") < idx("en")
+    assert LANG_PRIORITY[-1] == "en"
+
+
+def test_fetch_uses_priority_auto_captions_when_language_unknown(monkeypatch, tmp_path):
+    # yt-dlp sometimes reports no original 'language'. Auto-captions in a
+    # priority language must still be picked, and translated tracks
+    # ('en-zh-TW') must not be.
+    import subtitles
+    monkeypatch.setattr(subtitles, "_list_available_subs",
+                        lambda url: ([], ["en-zh-TW", "zh-TW", "fr-zh-TW"], None))
+    calls = []
+
+    def fake_run(cmd, **kw):
+        calls.append(cmd)
+        (tmp_path / "subs.zh-TW.vtt").write_text(
+            "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n你好\n")
+
+    monkeypatch.setattr(subtitles.subprocess, "run", fake_run)
+    segs = subtitles.fetch_subtitles("https://youtu.be/x", str(tmp_path))
+    assert calls[0][1] == "--write-auto-sub"
+    assert calls[0][calls[0].index("--sub-lang") + 1] == "zh-TW"
+    assert segs and segs[0]["text"] == "你好"
 
 def test_match_lang_prefers_exact_then_orig_then_base():
     # original-ASR key '<base>-orig' beats bare base

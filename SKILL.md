@@ -21,7 +21,8 @@ From the user input extract:
 - `source` — the YouTube URL or local file path (required)
 - `--out-dir` — destination folder for the two Markdown files. If omitted,
   default to `./video-notes/` in the current working directory.
-- `--lang` — transcription language hint passed to Whisper (default `en`). Has
+- `--lang` — transcription language hint passed to Whisper (default: none,
+  Whisper auto-detects the language). Has
   no effect when subtitles are used; only matters for the Whisper fallback.
 
 ## Step 2: Check dependencies
@@ -36,8 +37,10 @@ no subtitles.
 ```bash
 SKILL_DIR=<path-to-this-skill>
 OUT=$(mktemp -d)
-python3 "$SKILL_DIR/scripts/cli.py" "<source>" --lang <lang> --out "$OUT"
+python3 "$SKILL_DIR/scripts/cli.py" "<source>" [--lang <lang>] --out "$OUT"
 ```
+
+Pass `--lang` only if the user gave one.
 
 Notes:
 - The scripts are stdlib-only — any Python 3.9+ works. If you prefer an isolated

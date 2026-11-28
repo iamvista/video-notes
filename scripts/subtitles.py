@@ -5,7 +5,8 @@ import os
 import re
 import subprocess
 
-LANG_PRIORITY = ["zh-Hant", "zh-Hans", "zh", "en"]
+LANG_PRIORITY = ["zh-Hant", "zh-Hant-TW", "zh-TW", "zh-HK", "zh-Hant-HK",
+                 "zh-Hans", "zh-Hans-CN", "zh-CN", "zh-SG", "zh", "en"]
 
 _TS = re.compile(r"(\d+):(\d{2}):(\d{2})[.,](\d{3})\s*-->")
 _MERGE_GAP = 5.0  # seconds; rolling-caption cues update within a few seconds
@@ -127,7 +128,8 @@ def fetch_subtitles(url, workdir):
     Selection order:
       1. Manual subtitles in a LANG_PRIORITY language (human captions, best).
       2. Manual subtitles in the video's original spoken language.
-      3. Auto-captions in the original spoken language (faithful ASR).
+      3. Auto-captions in a LANG_PRIORITY language (original-ASR track).
+      4. Auto-captions in the original spoken language (faithful ASR).
     Auto-translated captions (YouTube lists ~150 of them for any auto-captioned
     video) are intentionally NOT used: an auto-translated track is lower fidelity
     than the original-language transcript, which the caller can translate when
@@ -141,6 +143,14 @@ def fetch_subtitles(url, workdir):
     use_auto = False
     if lang is None:
         lang = _match_lang(manual, orig)
+    if lang is None:
+        # Auto-captions in a LANG_PRIORITY language. Bare codes (e.g. 'zh-TW')
+        # are the original ASR track; auto-translated tracks are '<target>-<src>'
+        # (e.g. 'en-zh-TW') and never match a bare priority code, so this still
+        # avoids lower-fidelity translations. Needed when yt-dlp reports no
+        # 'language' (orig is None), which breaks the original-language fallback.
+        lang = pick_lang(auto)
+        use_auto = lang is not None
     if lang is None:
         lang = _match_lang(auto, orig)
         use_auto = lang is not None
